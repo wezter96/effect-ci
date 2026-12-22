@@ -859,6 +859,7 @@ export const Artifact = {
 } as const
 
 const shellQuote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`
+const shellWord = (value: string) => /^[a-zA-Z0-9_@%+=:,./-]+$/.test(value) ? value : shellQuote(value)
 
 // Prefer the project's own vp, which matches its vite-plus and cache format; fall back to the global one.
 const vp = `PATH="$PWD/node_modules/.bin:$PATH" vp`
@@ -1144,7 +1145,7 @@ const node = (
       ))
     }
 
-    const tool = `node@${version}`
+    const tool = shellWord(`node@${version}`)
 
     return {
       version,
@@ -2741,8 +2742,9 @@ export const fromPackageJson = (manifest: {
       }
       const workspace = yield* install()
       // Only Vite+ runs tasks; workspace.exec caches scripts on its own, through Vite+ where it can.
-      return yield* tasks.has(name) ? vitePlusRun(workspace, name, true)
-        : workspace.exec(`${yield* packageManagerOf(workspace)} run ${name}`)
+      if (tasks.has(name)) return yield* vitePlusRun(workspace, name, true)
+      const command = `${yield* packageManagerOf(workspace)} run ${shellWord(name)}`
+      return yield* workspace.exec(command)
     }),
   ]))
 

@@ -1,6 +1,10 @@
 import assert from "node:assert/strict"
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import test from "node:test"
 import * as CI from "@effect-ci/ci"
+import * as Effect from "effect/Effect"
 import { readSourceManifest } from "./source-manifest.ts"
 
 const revision = "a".repeat(40)
@@ -31,6 +35,30 @@ test("hosted manifest discovery rejects mutable revisions and unsafe sources bef
     await assert.rejects(readSourceManifest(source, "examples/zero-config", neverFetch), /Hosted discovery requires/)
   }
   await assert.rejects(readSourceManifest({ repository, revision }, "../outside", neverFetch), /Hosted discovery requires/)
+})
+
+test("an inferred package script runs by its exact name", async () => {
+  const project = mkdtempSync(join(tmpdir(), "effect-ci-script-name-"))
+  const script = "check team's docs"
+  const manifest = {
+    name: "fixture",
+    scripts: { [script]: "node -e \"require('node:fs').writeFileSync('result.txt', 'checked')\"" },
+  }
+  try {
+    writeFileSync(join(project, "package.json"), JSON.stringify(manifest))
+    writeFileSync(join(project, "package-lock.json"), JSON.stringify({
+      name: manifest.name, lockfileVersion: 3, packages: { "": { name: manifest.name } },
+    }))
+    const inferred = CI.fromPackageJson(manifest)
+    await CI.runPromise(CI.workflow("run inferred script", inferred.actions[script]!), {
+      force: true,
+      output: "silent",
+      source: { checkout: Effect.succeed(CI.Workspace.local(project)) },
+    })
+    assert.equal(readFileSync(join(project, "result.txt"), "utf8"), "checked")
+  } finally {
+    rmSync(project, { recursive: true, force: true })
+  }
 })
 
 test("invalid manifests and missing actions fail explicitly", async () => {
