@@ -24,7 +24,7 @@ Finish by following the walkthrough against my host.
 
 ## Install the tools
 
-1. Install Node 24.11+ and pnpm 12.8.1. Install [CF CLI globally](https://developers.cloudflare.com/cf/get-started/#install-cf):
+1. Install Node 24.11+ and pnpm 12.10.0. Install [CF CLI globally](https://developers.cloudflare.com/cf/get-started/#install-cf):
 
    ```sh
    pnpm add -g cf

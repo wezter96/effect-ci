@@ -5,7 +5,7 @@ RUN apt-get update \
   && apt-get install --yes --no-install-recommends bash ca-certificates curl git python3 \
   && rm -rf /var/lib/apt/lists/*
 
-RUN npm install --global pnpm@12.8.1 --fetch-retries=1 --fetch-timeout=30000
+RUN npm install --global pnpm@12.10.0 --fetch-retries=1 --fetch-timeout=30000
 
 # Prepared from locked production packages by the Vite build.
 # Root-owned runtime is separate from the project-writable checkout.

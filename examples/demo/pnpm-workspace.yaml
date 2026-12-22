@@ -1,3 +1,8 @@
+overrides:
+  sharp@0.35.4: 0.35.5
+  undici@7.29.1: 7.30.2
+  ws@8.21.0: 8.23.1
+
 packages:
   - .
 

@@ -2,7 +2,7 @@
   "name": "image-fanout-project",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@12.8.1",
+  "packageManager": "pnpm@12.10.0",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -16,7 +16,7 @@
     "@cloudflare/workers-types": "5.20261001.1",
     "prettier": "3.6.2",
     "typescript": "5.9.3",
-    "vitest": "3.2.4",
+    "vitest": "4.1.12",
     "wrangler": "4.145.0"
   }
 }

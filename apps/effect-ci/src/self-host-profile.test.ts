@@ -205,7 +205,7 @@ test("standalone selects authored goals in root and nested workspaces without ru
   for (const root of [".", "apps/web"]) {
     const project = join(repository, root);
     mkdirSync(join(project, ".cloudflare/ci"), { recursive: true });
-    writeFileSync(join(project, "package.json"), JSON.stringify({ type: "module", packageManager: "pnpm@12.8.1" }));
+    writeFileSync(join(project, "package.json"), JSON.stringify({ type: "module", packageManager: "pnpm@12.10.0" }));
     // Exercise the real frozen CI install, not an ambient local-mode install.
     // Reuse the tracked no-dependency fixture's locked package-manager identity.
     writeFileSync(join(project, "pnpm-lock.yaml"),

@@ -6,7 +6,7 @@ FROM node:24-trixie-slim
 RUN apt-get update \
   && apt-get install --yes --no-install-recommends ca-certificates git \
   && rm -rf /var/lib/apt/lists/* \
-  && npm install --global --no-fund --no-audit pnpm@12.8.1
+  && npm install --global --no-fund --no-audit pnpm@12.10.0
 
 COPY --from=docker.io/cloudflare/sandbox:1.0.0 /usr/local/bin/sandbox-shim /usr/local/bin/sandbox-shim
 

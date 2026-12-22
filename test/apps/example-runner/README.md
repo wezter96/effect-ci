@@ -115,7 +115,7 @@ A successful deployment alone does not verify an example. Inspect the completed
 instance, action statuses, commands, and checkpoint history before marking the matrix.
 Each run gets a distinct instance ID, so previous evidence is never overwritten.
 
-The pnpm adapter bootstraps the pinned `pnpm@12.8.1` binary on the managed image,
+The pnpm adapter bootstraps the pinned `pnpm@12.10.0` binary on the managed image,
 just as the GitHub comparison uses `pnpm/action-setup`. This belongs to runner setup,
 not the portable workflow. Project dependencies still install with the frozen lockfile.
 

@@ -104,7 +104,7 @@ export const NodePnpmWorkflow = Cloudflare.workflowEntrypoint(nodePnpm, {
   container: {
     instance: "standard-1",
     // Runner bootstrap, equivalent to pnpm/action-setup in the YAML comparison.
-    readyCommand: "command -v pnpm >/dev/null || npm install --global pnpm@12.8.1 --fetch-retries=1 --fetch-timeout=30000",
+    readyCommand: "command -v pnpm >/dev/null || npm install --global pnpm@12.10.0 --fetch-retries=1 --fetch-timeout=30000",
   },
 })
 export const OptionalChecksWorkflow = Cloudflare.workflowEntrypoint(optionalChecks, {
