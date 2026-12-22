@@ -39,14 +39,12 @@ test("hosted manifest discovery rejects mutable revisions and unsafe sources bef
 
 test("an inferred package script runs by its exact name", async () => {
   const project = mkdtempSync(join(tmpdir(), "effect-ci-script-name-"))
-  const script = "check team's docs"
-  const hashScript = "lint#docs"
+  const names = ["check team's docs", "lint#docs", "lint!", "coverage:100%"]
   const manifest = {
     name: "fixture",
-    scripts: {
-      [script]: "node -e \"require('node:fs').writeFileSync('result.txt', 'checked')\"",
-      [hashScript]: "node -e \"require('node:fs').writeFileSync('hash.txt', 'checked')\"",
-    },
+    scripts: Object.fromEntries(names.map((name, index) => [
+      name, `node -e "require('node:fs').writeFileSync('result-${index}.txt', 'checked')"`,
+    ])),
   }
   try {
     writeFileSync(join(project, "package.json"), JSON.stringify(manifest))
@@ -54,17 +52,39 @@ test("an inferred package script runs by its exact name", async () => {
       name: manifest.name, lockfileVersion: 3, packages: { "": { name: manifest.name } },
     }))
     const inferred = CI.fromPackageJson(manifest)
-    for (const name of [script, hashScript]) {
+    for (const [index, name] of names.entries()) {
       await CI.runPromise(CI.workflow("run inferred script", inferred.actions[name]!), {
         force: true,
         output: "silent",
         source: { checkout: Effect.succeed(CI.Workspace.local(project)) },
       })
+      assert.equal(readFileSync(join(project, `result-${index}.txt`), "utf8"), "checked")
     }
-    assert.equal(readFileSync(join(project, "result.txt"), "utf8"), "checked")
-    assert.equal(readFileSync(join(project, "hash.txt"), "utf8"), "checked")
   } finally {
     rmSync(project, { recursive: true, force: true })
+  }
+})
+
+test("a cmd.exe plan includes every inferred package script", async (t) => {
+  t.mock.property(process, "platform", "win32")
+  t.mock.property(process, "env", { ...process.env, comspec: "cmd.exe" })
+  const names = ["lint!", "coverage:100%", "lint#docs", "lint%VAR%"]
+  const manifest = {
+    packageManager: "npm",
+    scripts: Object.fromEntries(names.map(name => [name, "node --version"])),
+  }
+  const inferred = CI.fromPackageJson(manifest)
+  const { plan } = await CI.runPromise(inferred.workflow, {
+    mode: "plan",
+    output: "silent",
+    source: { checkout: Effect.succeed(CI.Workspace.local(".")) },
+    workspaceFileSystem: {
+      readFile: () => Effect.succeed(JSON.stringify(manifest)),
+      exists: () => Effect.succeed(false),
+    },
+  })
+  for (const name of names) {
+    assert.equal(plan.nodes.find(node => node.id === name)?.commands[0]?.command, `npm run "${name}"`)
   }
 })
 
