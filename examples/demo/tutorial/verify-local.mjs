@@ -30,7 +30,7 @@ const manifest = {
   name: "walkthrough-local-proof",
   private: true,
   type: "module",
-  packageManager: "pnpm@12.8.1",
+  packageManager: "pnpm@12.10.0",
   scripts: { build: "tsc -b && vp build" },
   devDependencies: { "vite-plus": "1.8.0", typescript: "7.1.0-beta" },
 };

@@ -23,6 +23,6 @@
     "typescript": "catalog:",
     "vite-plus": "catalog:",
     "cf": "1.0.0-beta.12",
-    "vite": "^7.1.12"
+    "vite": "^7.3.8"
   }
 }

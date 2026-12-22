@@ -22,6 +22,6 @@
     "agents": "0.20.1",
     "cf": "1.0.0-beta.12",
     "typescript": "catalog:",
-    "vite": "8.1.2"
+    "vite": "8.1.7"
   }
 }

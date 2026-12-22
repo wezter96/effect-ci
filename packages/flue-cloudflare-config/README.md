@@ -26,7 +26,7 @@ an authored binding/export. Other host configuration is preserved. Keep model
 providers and tracing explicit: the repair host must register only its guarded
 provider, disable the default gateway and suppress private content telemetry.
 
-The pinned compatibility path is Flue 2.2.2, Vite 8.1.2, Agents 0.20.1 and
+The pinned compatibility path is Flue 2.2.2, Vite 8.1.7, Agents 0.20.1 and
 Cloudflare Vite `2.0.0-beta.sha-52b0dc0e9`. No claim of arbitrary versions.
 Existing deployment histories, namespace renames/deletions and authority still
 need operator review; a config translation is not an authorization boundary.

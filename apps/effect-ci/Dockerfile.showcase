@@ -3,7 +3,7 @@ FROM node:24.22.0-trixie-slim@sha256:7f486cabe892bff8fef04c0f7da8dba84a560be3e4e
 RUN apt-get update \
   && apt-get install --yes --no-install-recommends bash ca-certificates git python3 util-linux \
   && rm -rf /var/lib/apt/lists/*
-RUN npm install --global pnpm@12.8.1 --fetch-retries=1 --fetch-timeout=30000
+RUN npm install --global pnpm@12.10.0 --fetch-retries=1 --fetch-timeout=30000
 COPY --from=docker.io/cloudflare/sandbox:1.0.0@sha256:5bc187515bad0d9d486a4f1476f7d8ad39fe97c57965f044e4b0a0dcc93eac06 \
   /usr/local/bin/sandbox-shim /usr/local/bin/sandbox-shim
 COPY showcase-verify-build.cjs /opt/effect-ci-showcase/verify-build.cjs

@@ -4,5 +4,5 @@
   "type": "module",
   "scripts": { "check": "tsc --noEmit", "test": "node --test src/*.test.ts", "build": "cf build" },
   "dependencies": { "@effect-ci/ci": "workspace:*", "@effect-ci/github-cloudflare": "workspace:*", "effect": "4.2.1" },
-  "devDependencies": { "@cloudflare/vite-plugin": "2.0.0-beta.sha-52b0dc0e9", "@cloudflare/workers-types": "5.20261001.1", "@types/node": "^26.6.3", "cf": "1.0.0-beta.12", "typescript": "catalog:", "vite": "^7.1.12" }
+  "devDependencies": { "@cloudflare/vite-plugin": "2.0.0-beta.sha-52b0dc0e9", "@cloudflare/workers-types": "5.20261001.1", "@types/node": "^26.6.3", "cf": "1.0.0-beta.12", "typescript": "catalog:", "vite": "^7.3.8" }
 }

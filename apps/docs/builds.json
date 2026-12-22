@@ -8,6 +8,6 @@
   "deployCommand": "pnpm --filter @effect-ci/docs exec cf deploy --prebuilt",
   "environment": {
     "NODE_VERSION": "24",
-    "PNPM_VERSION": "12.8.1"
+    "PNPM_VERSION": "12.10.0"
   }
 }
