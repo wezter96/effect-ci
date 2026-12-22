@@ -40,9 +40,13 @@ test("hosted manifest discovery rejects mutable revisions and unsafe sources bef
 test("an inferred package script runs by its exact name", async () => {
   const project = mkdtempSync(join(tmpdir(), "effect-ci-script-name-"))
   const script = "check team's docs"
+  const hashScript = "lint#docs"
   const manifest = {
     name: "fixture",
-    scripts: { [script]: "node -e \"require('node:fs').writeFileSync('result.txt', 'checked')\"" },
+    scripts: {
+      [script]: "node -e \"require('node:fs').writeFileSync('result.txt', 'checked')\"",
+      [hashScript]: "node -e \"require('node:fs').writeFileSync('hash.txt', 'checked')\"",
+    },
   }
   try {
     writeFileSync(join(project, "package.json"), JSON.stringify(manifest))
@@ -50,12 +54,15 @@ test("an inferred package script runs by its exact name", async () => {
       name: manifest.name, lockfileVersion: 3, packages: { "": { name: manifest.name } },
     }))
     const inferred = CI.fromPackageJson(manifest)
-    await CI.runPromise(CI.workflow("run inferred script", inferred.actions[script]!), {
-      force: true,
-      output: "silent",
-      source: { checkout: Effect.succeed(CI.Workspace.local(project)) },
-    })
+    for (const name of [script, hashScript]) {
+      await CI.runPromise(CI.workflow("run inferred script", inferred.actions[name]!), {
+        force: true,
+        output: "silent",
+        source: { checkout: Effect.succeed(CI.Workspace.local(project)) },
+      })
+    }
     assert.equal(readFileSync(join(project, "result.txt"), "utf8"), "checked")
+    assert.equal(readFileSync(join(project, "hash.txt"), "utf8"), "checked")
   } finally {
     rmSync(project, { recursive: true, force: true })
   }

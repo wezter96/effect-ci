@@ -2743,7 +2743,15 @@ export const fromPackageJson = (manifest: {
       const workspace = yield* install()
       // Only Vite+ runs tasks; workspace.exec caches scripts on its own, through Vite+ where it can.
       if (tasks.has(name)) return yield* vitePlusRun(workspace, name, true)
-      const command = `${yield* packageManagerOf(workspace)} run ${shellWord(name)}`
+      let script = shellWord(name)
+      if (workspace.kind === "local" && process.platform === "win32" &&
+        /^(?:.*\\)?cmd(?:\.exe)?$/i.test(process.env.comspec || "cmd.exe")) {
+        if (/["%!\\\x00-\x1f]/.test(name)) {
+          return yield* Effect.fail(new WorkflowOperationError(`Cannot run package script with unsupported cmd.exe characters: ${name}`))
+        }
+        script = script === name ? name : `"${name}"`
+      }
+      const command = `${yield* packageManagerOf(workspace)} run ${script}`
       return yield* workspace.exec(command)
     }),
   ]))
