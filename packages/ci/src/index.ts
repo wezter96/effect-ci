@@ -108,9 +108,11 @@ export interface ExecOptions {
   readonly cache?: boolean
   /** The command a plan shows instead. Set by `workspace.exec` with Vite+. */
   readonly [displayedCommand]?: string
+  readonly [literalCmd]?: string
 }
 
 const displayedCommand: unique symbol = Symbol("effect-ci/displayedCommand")
+const literalCmd: unique symbol = Symbol("effect-ci/literalCmd")
 
 type InternalStepOptions = StepOptions & Pick<CheckOptions, "reuse">
 
@@ -859,6 +861,7 @@ export const Artifact = {
 } as const
 
 const shellQuote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`
+const shellWord = (value: string) => /^[a-zA-Z0-9_@%+=:,./-]+$/.test(value) ? value : shellQuote(value)
 
 // Prefer the project's own vp, which matches its vite-plus and cache format; fall back to the global one.
 const vp = `PATH="$PWD/node_modules/.bin:$PATH" vp`
@@ -1144,7 +1147,7 @@ const node = (
       ))
     }
 
-    const tool = `node@${version}`
+    const tool = shellWord(`node@${version}`)
 
     return {
       version,
@@ -1243,6 +1246,7 @@ const localSource: SourceService = {
 
 export interface CommandExecutionRequest {
   readonly command: string
+  readonly [literalCmd]?: string
   /** Position in the action, including commands reused by a check-cache layer. */
   readonly commandIndex?: number
   readonly onOutput: (stream: "stdout" | "stderr", text: string) => void
@@ -1682,7 +1686,7 @@ export const workflow = <A>(
 })
 
 const makeLocalCommandExecutor = (output: "inherit" | "silent" = "inherit"): CommandExecutor => ({
-  execute: ({ command, onOutput, stepId, workspace }) => Effect.callback<CommandExecutionResult, CommandError>((resume) => {
+  execute: ({ command, [literalCmd]: cmd, onOutput, stepId, workspace }) => Effect.callback<CommandExecutionResult, CommandError>((resume) => {
     const stdout: Array<string> = []
     const stderr: Array<string> = []
     // This descriptor belongs to the current runtime/reporter process pair.
@@ -1701,14 +1705,16 @@ const makeLocalCommandExecutor = (output: "inherit" | "silent" = "inherit"): Com
           process.stderr.isTTY ? process.stderr.getColorDepth() : 1,
         )
       : 1
-    const child = spawn(command, {
+    const spawnOptions = {
       cwd: workspace.cwd,
       env: colorDepth > 1
         ? { ...commandEnvironment, FORCE_COLOR: colorDepth >= 24 ? "3" : colorDepth >= 8 ? "2" : "1" }
         : commandEnvironment,
-      shell: true,
-      stdio: ["inherit", "pipe", "pipe"],
-    })
+      stdio: ["inherit", "pipe", "pipe"] as ["inherit", "pipe", "pipe"],
+    }
+    const child = cmd
+      ? spawn(cmd, ["/d", "/s", "/v:off", "/c", `"${command}"`], { ...spawnOptions, windowsVerbatimArguments: true })
+      : spawn(command, { ...spawnOptions, shell: true })
 
     const forward = (stream: "stdout" | "stderr", chunk: Buffer) => {
       const text = scrubSecrets(chunk.toString())
@@ -2275,6 +2281,7 @@ const makeRuntime = (
             const definitionOptions = definitions.get(stepId)?.options
             return commandExecutor.execute({
               command,
+              ...(execOptions?.[literalCmd] ? { [literalCmd]: execOptions[literalCmd] } : {}),
               commandIndex,
               onOutput: (stream, text) => {
                 if (output !== "inherit") return
@@ -2735,14 +2742,25 @@ export const fromPackageJson = (manifest: {
   })
   const actions: Record<string, () => Effect.Effect<Workspace, unknown, Runtime | CurrentStep>> = Object.fromEntries(names.map((name) => [name,
     action(name, () => function* () {
-      if ((yield* executionMode) === "plan") {
+      const mode = yield* executionMode
+      if (mode === "plan") {
         yield* Effect.forEach(options.taskDependencies?.[name] ?? [], (dependency) => actions[dependency]!(),
           { concurrency: "unbounded", discard: true })
       }
       const workspace = yield* install()
       // Only Vite+ runs tasks; workspace.exec caches scripts on its own, through Vite+ where it can.
-      return yield* tasks.has(name) ? vitePlusRun(workspace, name, true)
-        : workspace.exec(`${yield* packageManagerOf(workspace)} run ${name}`)
+      if (tasks.has(name)) return yield* vitePlusRun(workspace, name, true)
+      const manager = yield* packageManagerOf(workspace)
+      const cmd = process.env.comspec || "cmd.exe"
+      if (workspace.kind !== "local" || process.platform !== "win32" || !/^(?:.*\\)?cmd(?:\.exe)?$/i.test(cmd)) {
+        return yield* workspace.exec(`${manager} run ${shellWord(name)}`)
+      }
+      const unrepresentable = /["\\\x00-\x1f]|%[^%]*%/.test(name)
+      if (unrepresentable && mode === "execute") {
+        return yield* Effect.fail(new WorkflowOperationError(`Cannot run package script with unsupported cmd.exe characters: ${JSON.stringify(name)}`))
+      }
+      const script = unrepresentable ? JSON.stringify(name) : `"${name}"`
+      return yield* workspace.exec(`${manager} run ${script}`, { cache: false, [literalCmd]: cmd })
     }),
   ]))
 

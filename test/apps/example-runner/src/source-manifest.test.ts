@@ -1,6 +1,10 @@
 import assert from "node:assert/strict"
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import test from "node:test"
 import * as CI from "@effect-ci/ci"
+import * as Effect from "effect/Effect"
 import { readSourceManifest } from "./source-manifest.ts"
 
 const revision = "a".repeat(40)
@@ -31,6 +35,57 @@ test("hosted manifest discovery rejects mutable revisions and unsafe sources bef
     await assert.rejects(readSourceManifest(source, "examples/zero-config", neverFetch), /Hosted discovery requires/)
   }
   await assert.rejects(readSourceManifest({ repository, revision }, "../outside", neverFetch), /Hosted discovery requires/)
+})
+
+test("an inferred package script runs by its exact name", async () => {
+  const project = mkdtempSync(join(tmpdir(), "effect-ci-script-name-"))
+  const names = ["check team's docs", "lint#docs", "lint!", "coverage:100%"]
+  const manifest = {
+    name: "fixture",
+    scripts: Object.fromEntries(names.map((name, index) => [
+      name, `node -e "require('node:fs').writeFileSync('result-${index}.txt', 'checked')"`,
+    ])),
+  }
+  try {
+    writeFileSync(join(project, "package.json"), JSON.stringify(manifest))
+    writeFileSync(join(project, "package-lock.json"), JSON.stringify({
+      name: manifest.name, lockfileVersion: 3, packages: { "": { name: manifest.name } },
+    }))
+    const inferred = CI.fromPackageJson(manifest)
+    for (const [index, name] of names.entries()) {
+      await CI.runPromise(CI.workflow("run inferred script", inferred.actions[name]!), {
+        force: true,
+        output: "silent",
+        source: { checkout: Effect.succeed(CI.Workspace.local(project)) },
+      })
+      assert.equal(readFileSync(join(project, `result-${index}.txt`), "utf8"), "checked")
+    }
+  } finally {
+    rmSync(project, { recursive: true, force: true })
+  }
+})
+
+test("a cmd.exe plan includes every inferred package script", async (t) => {
+  t.mock.property(process, "platform", "win32")
+  t.mock.property(process, "env", { ...process.env, comspec: "cmd.exe" })
+  const names = ["lint!", "coverage:100%", "lint#docs", "lint%VAR%"]
+  const manifest = {
+    packageManager: "npm",
+    scripts: Object.fromEntries(names.map(name => [name, "node --version"])),
+  }
+  const inferred = CI.fromPackageJson(manifest)
+  const { plan } = await CI.runPromise(inferred.workflow, {
+    mode: "plan",
+    output: "silent",
+    source: { checkout: Effect.succeed(CI.Workspace.local(".")) },
+    workspaceFileSystem: {
+      readFile: () => Effect.succeed(JSON.stringify(manifest)),
+      exists: () => Effect.succeed(false),
+    },
+  })
+  for (const name of names) {
+    assert.equal(plan.nodes.find(node => node.id === name)?.commands[0]?.command, `npm run "${name}"`)
+  }
 })
 
 test("invalid manifests and missing actions fail explicitly", async () => {

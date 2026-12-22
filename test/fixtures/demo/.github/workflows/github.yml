@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   ci:
-    uses: ericclemmons/effect-ci/.github/workflows/effect-ci.yml@main
+    uses: ericclemmons/effect-ci/.github/workflows/effect-ci.yml@c0897aa0dab531915941d44ee03525481f93b1cb
     with:
       workflow: test/fixtures/demo
     secrets: inherit
