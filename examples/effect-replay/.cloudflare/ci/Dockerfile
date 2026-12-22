@@ -69,8 +69,15 @@ RUN npx --yes "playwright@$PLAYWRIGHT_VERSION" install --with-deps chromium \
 
 # Rust: packages/tools/dprint/rust-toolchain.toml.
 USER runner
-RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path --default-toolchain none \
-  && /home/runner/.cargo/bin/rustup toolchain install "$RUST_VERSION" --profile minimal --component rustfmt --target wasm32-unknown-unknown \
+RUN set -eu; \
+  installer="$(mktemp -d)/rustup-init"; \
+  curl --proto '=https' --tlsv1.2 -fsS -o "$installer" \
+    https://static.rust-lang.org/rustup/archive/1.29.0/x86_64-unknown-linux-gnu/rustup-init; \
+  printf '%s  %s\n' '4acc9acc76d5079515b46346a485974457b5a79893cfb01112423c89aeb5aa10' "$installer" | sha256sum --check --strict; \
+  chmod +x "$installer"; \
+  "$installer" -y --no-modify-path --default-toolchain none; \
+  rm "$installer"; rmdir "${installer%/*}"; \
+  /home/runner/.cargo/bin/rustup toolchain install "$RUST_VERSION" --profile minimal --component rustfmt --target wasm32-unknown-unknown \
   && /home/runner/.cargo/bin/rustup default "$RUST_VERSION"
 USER root
 
